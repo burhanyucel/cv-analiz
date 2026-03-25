@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV Analiz Aracı</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1, h2 { color: #333; }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+            margin-right: 10px;
+        }
+        button:hover { background: #45a049; }
+        button.secondary { background: #2196F3; }
+        button.secondary:hover { background: #1976D2; }
+        button.danger { background: #f44336; }
+        .kart {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            margin-bottom: 20px;
+        }
+        #mesaj {
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+            display: none;
+        }
+        .basari { background: #dff0d8; color: #3c763d; }
+        .hata { background: #f2dede; color: #a94442; }
+        #sonuc {
+            padding: 20px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            white-space: pre-wrap;
+            display: none;
+            margin-top: 20px;
+        }
+        .gecmis-kart {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+        }
+        .gecmis-kart h3 { margin: 0 0 5px 0; color: #444; }
+        .gecmis-kart .tarih { font-size: 12px; color: #999; margin-bottom: 10px; }
+        .gecmis-kart .sonuc { white-space: pre-wrap; font-size: 14px; color: #555; }
+        #kullanici-bilgi { color: #666; margin-bottom: 10px; }
+        .yukle-alani {
+            border: 2px dashed #ddd;
+            border-radius: 6px;
+            padding: 30px;
+            text-align: center;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+        .yukle-alani:hover { border-color: #4CAF50; }
+    </style>
+</head>
+<body>
+    <h1>CV Analiz Aracı</h1>
+
+    <div id="auth-bolum" class="kart">
+        <h2 id="auth-baslik">Giriş Yap</h2>
+        <div id="mesaj"></div>
+        <input type="email" id="email" placeholder="Email">
+        <input type="password" id="sifre" placeholder="Şifre">
+        <button onclick="girisYap()">Giriş Yap</button>
+        <button class="secondary" onclick="kayitOl()">Kayıt Ol</button>
+    </div>
+
+    <div id="uygulama" style="display:none">
+        <div id="kullanici-bilgi"></div>
+        <button class="danger" onclick="cikisYap()">Çıkış Yap</button>
+
+        <div class="kart" style="margin-top:20px">
+            <h2>CV Yükle ve Analiz Et</h2>
+            <p>PDF formatında CV'nizi yükleyin.</p>
+            <div class="yukle-alani" onclick="document.getElementById('dosya').click()">
+                <p>📄 PDF dosyası seçmek için tıklayın</p>
+                <input type="file" id="dosya" accept=".pdf" style="display:none" onchange="dosyaSecildi()">
+                <p id="dosya-adi" style="color:#666; font-size:14px"></p>
+            </div>
+            <button onclick="analiz()">Analiz Et</button>
+        </div>
+
+        <div id="sonuc"></div>
+
+        <h2>Geçmiş Analizler</h2>
+        <div id="gecmis"></div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem("token");
+        let email = localStorage.getItem("email");
+
+        if (token) goster();
+
+        function mesajGoster(metin, tip) {
+            const div = document.getElementById("mesaj");
+            div.textContent = metin;
+            div.className = tip;
+            div.style.display = "block";
+            setTimeout(() => div.style.display = "none", 3000);
+        }
+
+        function dosyaSecildi() {
+            const dosya = document.getElementById("dosya").files[0];
+            if (dosya) {
+                document.getElementById("dosya-adi").textContent = dosya.name;
+            }
+        }
+
+        function goster() {
+            document.getElementById("auth-bolum").style.display = "none";
+            document.getElementById("uygulama").style.display = "block";
+            document.getElementById("kullanici-bilgi").textContent = `Hoş geldin, ${email}`;
+            gecmisYukle();
+        }
+
+        async function girisYap() {
+            const emailVal = document.getElementById("email").value;
+            const sifreVal = document.getElementById("sifre").value;
+
+            const response = await fetch("/giris", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: `username=${emailVal}&password=${sifreVal}`
+            });
+
+            const data = await response.json();
+
+            if (data.access_token) {
+                localStorage.setItem("token", data.access_token);
+                localStorage.setItem("email", emailVal);
+                token = data.access_token;
+                email = emailVal;
+                goster();
+            } else {
+                mesajGoster("Email veya şifre yanlış", "hata");
+            }
+        }
+
+        async function kayitOl() {
+            const emailVal = document.getElementById("email").value;
+            const sifreVal = document.getElementById("sifre").value;
+
+            const response = await fetch("/kayit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: emailVal, sifre: sifreVal })
+            });
+
+            const data = await response.json();
+
+            if (data.mesaj) {
+                mesajGoster("Kayıt başarılı, giriş yapılıyor...", "basari");
+                await girisYap();
+            } else {
+                mesajGoster(data.detail || "Hata oluştu", "hata");
+            }
+        }
+
+        function cikisYap() {
+            localStorage.removeItem("token");
+            localStorage.removeItem("email");
+            token = null;
+            email = null;
+            document.getElementById("auth-bolum").style.display = "block";
+            document.getElementById("uygulama").style.display = "none";
+        }
+
+        async function analiz() {
+            const dosya = document.getElementById("dosya").files[0];
+            if (!dosya) {
+                alert("Lütfen bir PDF dosyası seçin");
+                return;
+            }
+
+            const sonucDiv = document.getElementById("sonuc");
+            sonucDiv.style.display = "block";
+            sonucDiv.textContent = "CV analiz ediliyor...";
+
+            const formData = new FormData();
+            formData.append("dosya", dosya);
+
+            const response = await fetch("/cv-analiz", {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${token}` },
+                body: formData
+            });
+
+            const data = await response.json();
+            sonucDiv.textContent = data.analiz || data.detail;
+            gecmisYukle();
+        }
+
+        async function gecmisYukle() {
+            const response = await fetch("/gecmis", {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+
+            const data = await response.json();
+            const gecmisDiv = document.getElementById("gecmis");
+            gecmisDiv.innerHTML = "";
+
+            data.forEach(item => {
+                gecmisDiv.innerHTML += `
+                    <div class="gecmis-kart">
+                        <h3>${item.dosya_adi}</h3>
+                        <div class="tarih">${new Date(item.tarih).toLocaleString("tr-TR")}</div>
+                        <div class="sonuc">${item.sonuc}</div>
+                    </div>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>
+
