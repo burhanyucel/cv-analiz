@@ -3,7 +3,7 @@
 AI destekli CV analiz uygulaması. PDF CV'nizi yükleyin, Gemini AI güçlü ve zayıf yönlerinizi analiz etsin.
 
 ## 🚀 Canlı Demo
-https://cv-analiz-xxxx.onrender.com/static/index.html
+https://cv-analiz.onrender.com/static/index.html
 
 ## 🛠 Teknolojiler
 - Python + FastAPI
